@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScopeSeal: tamper-proof permission-to-test, on Stellar</title>
+<meta name="description" content="On-chain permission-to-test records for penetration testers. SOC teams verify authorization in seconds; testers get paid through escrow. Built on Stellar.">
+<meta property="og:title" content="ScopeSeal: tamper-proof permission-to-test, on Stellar">
+<meta property="og:description" content="Verify pentest authorization in seconds. Emergency stop. Escrowed tester payments.">
+<meta property="og:image" content="social-preview.png">
+<link rel="icon" href="logo.png">
+<style>
+  :root {
+    --bg:#0b1014; --bg2:#10181e; --card:#131d24; --line:#22303a; --ink:#e8eef1; --muted:#8c9ba6;
+    --blue:#5aa9e6; --green:#2fbf71; --red:#e5484d; --amber:#e2a336;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin:0; font:16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  a { color: var(--blue); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+
+  nav { position: sticky; top:0; z-index: 10; background: rgba(11,16,20,.85); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display:flex; align-items:center; gap: 22px; height: 60px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; color:var(--ink); text-decoration:none; }
+  .brand img { width:30px; height:30px; }
+  .brand .nm span { color: var(--blue); }
+  nav .links { margin-left:auto; display:flex; gap: 20px; font-size:14px; }
+  nav .links a { color: var(--muted); text-decoration:none; }
+  nav .links a:hover { color: var(--ink); }
+
+  header.hero { padding: 72px 0 56px; background: radial-gradient(900px 400px at 75% 0%, rgba(90,169,230,.13), transparent 70%), radial-gradient(700px 360px at 10% 30%, rgba(47,191,113,.08), transparent 70%); }
+  .hero .wrap { display:grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items:center; }
+  .pill { display:inline-block; font-size:12.5px; padding:4px 11px; border:1px solid var(--line); border-radius:99px; color:var(--muted); margin-bottom: 18px; }
+  h1 { font-size: 48px; line-height: 1.08; letter-spacing: -.02em; margin: 0 0 18px; }
+  h1 em { font-style: normal; color: var(--green); }
+  .hero p.sub { font-size: 18.5px; color: #b8c4cc; margin: 0 0 28px; max-width: 54ch; }
+  .cta { display:flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display:inline-flex; align-items:center; gap:8px; font: inherit; font-weight: 600; font-size: 15px; padding: 11px 18px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; text-decoration:none; }
+  .btn.primary { background: var(--blue); color: #061320; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn.green { background: var(--green); color: #04160c; }
+  .btn.red { background: transparent; color: var(--red); border-color: rgba(229,72,77,.5); }
+  .btn:disabled { opacity: .38; cursor: not-allowed; }
+  .btn.busy { opacity:.7; cursor: wait; }
+
+  .term { background: #070b0e; border:1px solid var(--line); border-radius: 12px; font-family: var(--mono); font-size: 13px; padding: 16px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .term .bar { display:flex; gap:6px; margin-bottom: 12px; }
+  .term .bar i { width:10px; height:10px; border-radius:50%; background:#2a3640; display:block; }
+  .term .l { white-space: pre; color: #9fb0bb; }
+  .term .ok { color: var(--green); } .term .bad { color: var(--red); } .term .dim { color:#5c6b75; }
+
+  section { padding: 64px 0; border-top: 1px solid var(--line); }
+  section h2 { font-size: 30px; letter-spacing: -.01em; margin: 0 0 10px; }
+  section p.lead { color: var(--muted); margin: 0 0 32px; max-width: 70ch; }
+  .grid3 { display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid4 { display:grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .num { display:inline-flex; width:28px; height:28px; border-radius:8px; align-items:center; justify-content:center; background: #1b2730; color: var(--blue); font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+  .icon { font-size: 22px; margin-bottom: 8px; display:block; }
+
+  /* playground */
+  .roles { display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .role { background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 18px; display:flex; flex-direction:column; gap: 10px; }
+  .role header { display:flex; align-items:center; gap:10px; }
+  .avatar { width:36px; height:36px; border-radius: 10px; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .role h3 { margin:0; font-size:16px; }
+  .role small { color: var(--muted); font-size: 12.5px; display:block; }
+  .addr { font-family: var(--mono); font-size: 11.5px; color: var(--muted); word-break: break-all; min-height: 16px; }
+  label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; display:block; margin-bottom: 4px; }
+  input, textarea { width:100%; font: inherit; font-size: 14px; padding: 9px 11px; border-radius: 8px; border:1px solid var(--line); background: var(--bg2); color: var(--ink); }
+  textarea { font-family: var(--mono); font-size: 12.5px; resize: vertical; min-height: 64px; }
+  .role .btn { width: 100%; justify-content: center; }
+  .row2 { display:grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .verdict { border-radius: 10px; padding: 14px; border: 1px solid var(--line); background: var(--bg2); text-align:center; }
+  .verdict b { display:block; font-size: 20px; letter-spacing: .02em; }
+  .verdict span { color: var(--muted); font-size: 13px; }
+  .verdict.ok { border-color: var(--green); } .verdict.ok b { color: var(--green); }
+  .verdict.bad { border-color: var(--red); } .verdict.bad b { color: var(--red); }
+  .verdict.warn { border-color: var(--amber); } .verdict.warn b { color: var(--amber); }
+
+  .statusbar { display:flex; flex-wrap: wrap; gap: 10px 18px; align-items:center; background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; font-size: 14px; }
+  .statusbar .k { color: var(--muted); }
+  .statusbar .v { font-weight: 600; }
+  .steps { display:flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .steps span { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: #1a252d; color: var(--muted); }
+  .steps span.done { background: rgba(47,191,113,.15); color: var(--green); }
+  .steps span.now { background: rgba(90,169,230,.18); color: var(--blue); }
+  .steps span.stop { background: rgba(229,72,77,.15); color: var(--red); }
+
+  .log { margin-top: 16px; background: #070b0e; border:1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-family: var(--mono); font-size: 12.5px; max-height: 260px; overflow:auto; }
+  .log div { padding: 3px 0; color: #a9b8c2; }
+  .log .t { color: #5c6b75; }
+  .log a { color: var(--blue); }
+  .log .err { color: var(--red); }
+
+  .checker { display:grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items:start; }
+  .checker form { display:flex; flex-direction:column; gap: 12px; }
+  dl { display:grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 14px 0 0; font-size: 13.5px; text-align:left; }
+  dt { color: var(--muted); } dd { margin: 0; word-break: break-all; }
+  .tag { display:inline-block; padding: 1px 8px; border-radius: 99px; background:#1d2830; margin: 0 4px 4px 0; font-size: 12.5px; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display:flex; gap: 16px; flex-wrap: wrap; align-items:center; }
+  footer .right { margin-left:auto; }
+
+  @media (max-width: 900px) {
+    .hero .wrap, .checker { grid-template-columns: 1fr; }
+    .grid3, .grid4, .roles { grid-template-columns: 1fr; }
+    h1 { font-size: 36px; }
+    nav .links { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="logo.png" alt=""><span class="nm">Scope<span>Seal</span></span></a>
+    <div class="links">
+      <a href="#problem">Problem</a>
+      <a href="#how">How it works</a>
+      <a href="#demo">Live demo</a>
+      <a href="#verify">Verify</a>
+      <a href="https://github.com/theguynextd0r/scopeseal" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="pill">Built on Stellar · Soroban smart contract · Live on testnet</div>
+      <h1>Is this pentest <em>authorized?</em><br>Know in seconds.</h1>
+      <p class="sub">ScopeSeal puts a penetration test's permission-to-test on Stellar: who may test, which targets, and when. It can't be forged or backdated. Security teams verify it instantly, clients can hit an emergency stop, and testers get paid through escrow.</p>
+      <div class="cta">
+        <a class="btn primary" href="#demo">▶ Try the live demo</a>
+        <a class="btn ghost" href="#verify">Verify an authorization</a>
+      </div>
+    </div>
+    <div class="term" aria-hidden="true">
+      <div class="bar"><i></i><i></i><i></i></div>
+      <div class="l dim">$ scopeseal check tola app.acme.test</div>
+      <div class="l ok">🟢 AUTHORIZED  engagement #4</div>
+      <div class="l dim">   window 09:00 → 18:00 · signed by Acme</div>
+      <div class="l">&nbsp;</div>
+      <div class="l dim">$ scopeseal check tola mail.acme.test</div>
+      <div class="l bad">🔴 NOT IN SCOPE</div>
+      <div class="l">&nbsp;</div>
+      <div class="l dim">$ acme revoke #4      <span class="ok">✓ emergency stop</span></div>
+      <div class="l dim">$ scopeseal check tola app.acme.test</div>
+      <div class="l bad">🛑 REVOKED</div>
+    </div>
+  </div>
+</header>
+
+<section id="problem">
+  <div class="wrap">
+    <h2>The problem</h2>
+    <p class="lead">A pentest without written permission is legally an attack. Yet that permission usually lives in a PDF attached to an email.</p>
+    <div class="grid4">
+      <div class="card"><span class="icon">🕑</span><h3>2 AM, scanning traffic</h3><p>The SOC can't tell the hired tester from a real attacker. The letter is in someone's inbox.</p></div>
+      <div class="card"><span class="icon">📄</span><h3>Scope disputes</h3><p>"That host wasn't in scope." PDFs get edited, versions mixed up, dates questioned.</p></div>
+      <div class="card"><span class="icon">🛑</span><h3>No clean stop</h3><p>When testing breaks something, there's no single timestamped record of when permission was pulled.</p></div>
+      <div class="card"><span class="icon">💸</span><h3>Late payment</h3><p>Freelance testers deliver the report, then chase the invoice for weeks.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How ScopeSeal works</h2>
+    <p class="lead">One Soroban smart contract on Stellar. Every step is signed by the right party and recorded permanently.</p>
+    <div class="grid3">
+      <div class="card"><div class="num">1</div><h3>Client signs &amp; locks pay</h3><p>Names the tester, exact targets, testing window and the SHA-256 of the full rules of engagement, and locks the payment in escrow.</p></div>
+      <div class="card"><div class="num">2</div><h3>Tester accepts</h3><p>The tester signs the same terms on-chain. Now both sides have agreed, provably.</p></div>
+      <div class="card"><div class="num">3</div><h3>Anyone verifies</h3><p>SOC, ISP abuse desk or auditor asks: "May this tester hit this target now?" and gets an instant yes or no.</p></div>
+      <div class="card"><div class="num">4</div><h3>Emergency stop</h3><p>The client can revoke at any second. Every check after that says <b>REVOKED</b>.</p></div>
+      <div class="card"><div class="num">5</div><h3>Report fingerprint</h3><p>The tester submits the report's SHA-256. The report stays private, but its delivery is proven.</p></div>
+      <div class="card"><div class="num">6</div><h3>Payment released</h3><p>The client approves, or payment auto-releases after the review period. No more chasing invoices.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <h2>Live demo, real Stellar transactions</h2>
+    <p class="lead">Play all three roles yourself. Each button sends a real transaction to the ScopeSeal contract on Stellar testnet. No wallet needed: we create free test accounts for you, and the money is test XLM.</p>
+
+    <div class="statusbar">
+      <div><span class="k">Engagement</span> <span class="v" id="sEng">none yet</span></div>
+      <div><span class="k">Status</span> <span class="v" id="sStatus">—</span></div>
+      <div class="steps" id="steps">
+        <span data-s="create">Create</span><span data-s="accept">Accept</span><span data-s="test">Testing</span><span data-s="report">Report</span><span data-s="paid">Paid</span>
+      </div>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <button class="btn primary" id="bStart">⚡ Create test accounts</button>
+      <span id="startNote" style="color:var(--muted); font-size:14px; margin-left:10px">Takes about 5 seconds.</span>
+    </div>
+
+    <div class="roles">
+      <div class="role">
+        <header><div class="avatar" style="background:rgba(90,169,230,.15);color:var(--blue)">A</div><div><h3>Acme Corp</h3><small>Client · owns the systems</small></div></header>
+        <div class="addr" id="aAcme"></div>
+        <div><label for="scope">Targets in scope (comma-separated)</label><input id="scope" value="app.acme.test, 203.0.113.10"></div>
+        <div class="row2">
+          <div><label for="pay">Payment (XLM)</label><input id="pay" type="number" min="0" value="100"></div>
+          <div><label for="hours">Window (hours)</label><input id="hours" type="number" min="1" value="8"></div>
+        </div>
+        <button class="btn primary" id="bCreate" disabled>✍️ Sign &amp; lock payment</button>
+        <button class="btn red" id="bRevoke" disabled>🛑 Emergency stop</button>
+        <button class="btn green" id="bApprove" disabled>✅ Approve report &amp; pay</button>
+      </div>
+
+      <div class="role">
+        <header><div class="avatar" style="background:rgba(47,191,113,.15);color:var(--green)">T</div><div><h3>Tola</h3><small>Penetration tester</small></div></header>
+        <div class="addr" id="aTola"></div>
+        <button class="btn primary" id="bAccept" disabled>🤝 Accept rules of engagement</button>
+        <div><label for="report">Report (stays private, only its hash goes on-chain)</label><textarea id="report">Findings: 2 high, 3 medium. SQL injection on /login; outdated TLS on 203.0.113.10.</textarea></div>
+        <button class="btn primary" id="bReport" disabled>📄 Submit report fingerprint</button>
+        <div id="hashOut" class="mono" style="color:var(--muted)"></div>
+      </div>
+
+      <div class="role">
+        <header><div class="avatar" style="background:rgba(226,163,54,.15);color:var(--amber)">S</div><div><h3>SOC analyst</h3><small>Sees traffic, checks permission</small></div></header>
+        <div class="addr" id="aSoc"></div>
+        <div><label for="target">Traffic hitting target</label><input id="target" value="app.acme.test"></div>
+        <button class="btn primary" id="bCheck" disabled>🔎 Is Tola authorized?</button>
+        <div class="verdict" id="vOut"><b>—</b><span>Run a check</span></div>
+        <button class="btn ghost" id="bClaim" disabled>⏱ Release pay after review period</button>
+      </div>
+    </div>
+
+    <div class="log" id="log"><div class="t">Activity will appear here, with links to each transaction on Stellar Expert.</div></div>
+  </div>
+</section>
+
+<section id="verify">
+  <div class="wrap">
+    <div class="checker">
+      <div>
+        <h2>Verify any authorization</h2>
+        <p class="lead" style="margin-bottom:20px">For SOC teams, ISPs and auditors: paste a tester's Stellar address and the target being hit. ScopeSeal reads the answer straight from the blockchain.</p>
+        <form id="vf">
+          <div><label for="vTester">Tester's Stellar address</label><input id="vTester" class="mono" placeholder="G…" required></div>
+          <div class="row2">
+            <div><label for="vTarget">Target</label><input id="vTarget" placeholder="app.acme.test" required></div>
+            <div><label for="vId">Engagement # (optional)</label><input id="vId" type="number" min="0" placeholder="search all"></div>
+          </div>
+          <button class="btn primary" id="vGo" style="align-self:flex-start">Check authorization</button>
+        </form>
+      </div>
+      <div id="vResult" class="verdict" style="text-align:left; min-height: 120px"><span>The result appears here.</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="logo.png" alt=""><span class="nm">Scope<span>Seal</span></span></a>
+    <span>Built for Stellar Hacks: Full Orbit, 2026</span>
+    <span class="right">Contract: <a id="cLink" class="mono" target="_blank" rel="noopener"></a> · <a href="https://github.com/theguynextd0r/scopeseal" target="_blank" rel="noopener">GitHub</a></span>
+  </div>
+</footer>
+
+<script type="module">
+  import { contract, Networks, Keypair, Asset } from "https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.5.0/+esm";
+
+  const CONTRACT_ID = "CBFYQ2Q7AHU4RGZREE5DMG3T424DE2AIUC3DYMJMIFRJKWFQ5KMBUBNO";
+  const RPC_URL = "https://soroban-testnet.stellar.org";
+  const FRIENDBOT = "https://friendbot.stellar.org";
+  const PASS = Networks.TESTNET;
+  const EXPLORER = "https://stellar.expert/explorer/testnet";
+  const REVIEW_SECS = 20n;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const short = (a) => `${a.slice(0, 6)}…${a.slice(-6)}`;
+  const when = (t) => Number(t) ? new Date(Number(t) * 1000).toLocaleString() : "—";
+  const hex = (b) => b ? Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("") : "—";
+  const xlm = (v) => (Number(v) / 1e7).toLocaleString(undefined, { maximumFractionDigits: 7 }) + " XLM";
+  const sha256 = async (text) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  const nowSecs = () => BigInt(Math.floor(Date.now() / 1000));
+
+  $("cLink").textContent = short(CONTRACT_ID);
+  $("cLink").href = `${EXPLORER}/contract/${CONTRACT_ID}`;
+
+  const VERDICT = {
+    Authorized: ["ok", "🟢 AUTHORIZED", "Accepted engagement, target in scope, inside the window."],
+    OutOfScope: ["bad", "🔴 NOT IN SCOPE", "This target isn't in the engagement. Treat as unauthorized."],
+    WrongTester: ["bad", "🔴 WRONG TESTER", "This engagement names a different tester."],
+    NotFound: ["bad", "🔴 NO SUCH ENGAGEMENT", "No engagement with this number exists."],
+    NotAccepted: ["warn", "🟠 NOT YET ACCEPTED", "The tester hasn't signed the terms. Testing must not start."],
+    NotStarted: ["warn", "🟠 NOT STARTED", "The testing window hasn't opened yet."],
+    Expired: ["bad", "🔴 EXPIRED", "The testing window has closed."],
+    Revoked: ["bad", "🛑 REVOKED", "The client hit the emergency stop. All testing must stop."],
+    Completed: ["warn", "🟠 COMPLETED", "The report is in. Testing is over."],
+    Cancelled: ["bad", "🔴 CANCELLED", "The engagement was cancelled."],
+  };
+  const ERRORS = { 7: "Not allowed in the current status.", 8: "The testing window hasn't started.", 9: "Review period still open. Try again in a few seconds.", 10: "Too early to reclaim." };
+  const errMsg = (e) => {
+    const m = String(e?.message ?? e);
+    const code = m.match(/Error\(Contract, #(\d+)\)/);
+    return code && ERRORS[code[1]] ? ERRORS[code[1]] : m.slice(0, 220);
+  };
+
+  // ---------- activity log ----------
+  function log(html, cls = "") {
+    const d = document.createElement("div");
+    if (cls) d.className = cls;
+    d.innerHTML = `<span class="t">${new Date().toLocaleTimeString()}</span> ${html}`;
+    if ($("log").firstElementChild?.classList.contains("t")) $("log").innerHTML = "";
+    $("log").prepend(d);
+  }
+  const txLink = (h) => `<a href="${EXPLORER}/tx/${h}" target="_blank" rel="noopener">${h.slice(0, 10)}… ↗</a>`;
+
+  // ---------- playground state ----------
+  const S = { keys: null, clients: null, id: null, eng: null };
+
+  async function fund(kp) {
+    for (let i = 1; i <= 3; i++) {
+      const r = await fetch(`${FRIENDBOT}?addr=${kp.publicKey()}`);
+      if (r.ok) return;
+      await new Promise((res) => setTimeout(res, 1500 * i));
+    }
+    throw new Error("Friendbot couldn't fund a test account. Try again in a minute.");
+  }
+  async function clientFor(kp) {
+    const signer = contract.basicNodeSigner(kp, PASS);
+    return contract.Client.from({ contractId: CONTRACT_ID, networkPassphrase: PASS, rpcUrl: RPC_URL, publicKey: kp.publicKey(), ...signer });
+  }
+
+  async function busy(btn, fn) {
+    const all = document.querySelectorAll("#demo .btn");
+    const label = btn.innerHTML;
+    all.forEach((b) => (b.dataset.was = b.disabled, b.disabled = true));
+    btn.classList.add("busy"); btn.innerHTML = "⏳ Sending to Stellar…";
+    try { await fn(); }
+    catch (e) { log(`<span class="err">✗ ${esc(errMsg(e))}</span>`, "err"); all.forEach((b) => b.disabled = b.dataset.was === "true"); }
+    finally { btn.classList.remove("busy"); btn.innerHTML = label; }
+  }
+
+  async function send(who, label, assembled) {
+    const sent = await assembled.signAndSend();
+    const h = sent.sendTransactionResponse?.hash;
+    log(`<b>${esc(who)}</b> ${esc(label)} ✓ ${h ? txLink(h) : ""}`);
+    return sent.result;
+  }
+
+  async function refresh() {
+    if (S.id === null) return render();
+    S.eng = (await S.clients.soc.get({ id: S.id })).result;
+    render();
+  }
+
+  function render() {
+    const st = S.eng?.status?.tag;
+    $("sEng").textContent = S.id === null ? "none yet" : `#${S.id}`;
+    $("sStatus").textContent = st ?? "—";
+    const order = ["create", "accept", "test", "report", "paid"];
+    const reached = { Proposed: 1, Active: 2, Revoked: 2, Reported: 3, Paid: 5, Cancelled: 1 }[st] ?? 0;
+    document.querySelectorAll("#steps span").forEach((el, i) => {
+      el.className = i < reached ? "done" : i === reached ? "now" : "";
+      if (st === "Revoked" && order[i] === "test") el.className = "stop";
+    });
+    const ready = !!S.clients;
+    $("bStart").disabled = false;
+    $("bCreate").disabled = !ready || ["Proposed", "Active", "Revoked", "Reported"].includes(st);
+    $("bAccept").disabled = st !== "Proposed";
+    $("bRevoke").disabled = st !== "Active";
+    $("bReport").disabled = !["Active", "Revoked"].includes(st);
+    $("bApprove").disabled = st !== "Reported";
+    $("bClaim").disabled = st !== "Reported";
+    $("bCheck").disabled = S.id === null;
+  }
+
+  $("bStart").onclick = () => busy($("bStart"), async () => {
+    $("startNote").textContent = "Creating and funding 3 accounts on testnet…";
+    const keys = { acme: Keypair.random(), tola: Keypair.random(), soc: Keypair.random() };
+    await Promise.all(Object.values(keys).map(fund));
+    const [acme, tola, soc] = await Promise.all([keys.acme, keys.tola, keys.soc].map(clientFor));
+    S.keys = keys; S.clients = { acme, tola, soc }; S.id = null; S.eng = null;
+    $("aAcme").textContent = keys.acme.publicKey();
+    $("aTola").textContent = keys.tola.publicKey();
+    $("aSoc").textContent = keys.soc.publicKey();
+    $("vTester").value = keys.tola.publicKey();
+    $("startNote").textContent = "Ready. Start as Acme: sign the engagement →";
+    $("bStart").textContent = "↻ New test accounts";
+    log("Created 3 funded testnet accounts: Acme, Tola, SOC");
+    render();
+  });
+
+  $("bCreate").onclick = () => busy($("bCreate"), async () => {
+    const scope = $("scope").value.split(",").map((s) => s.trim()).filter(Boolean);
+    const pay = BigInt(Math.round(Number($("pay").value || 0) * 1e7));
+    const hours = BigInt(Math.max(1, Number($("hours").value || 1)));
+    const terms = `Rules of engagement. Client: Acme. Tester: ${S.keys.tola.publicKey()}. Scope: ${scope.join(", ")}. No DoS.`;
+    S.id = await send("Acme", `signed engagement + locked ${xlm(pay)}`, await S.clients.acme.create({
+      client: S.keys.acme.publicKey(), tester: S.keys.tola.publicKey(), token: Asset.native().contractId(PASS),
+      payment: pay, scope, terms_hash: await sha256(terms),
+      starts_at: nowSecs() - 60n, ends_at: nowSecs() + hours * 3600n, review_secs: REVIEW_SECS,
+    }));
+    log(`Engagement <b>#${S.id}</b> created. Next: Tola accepts. (Try the SOC check first: it should say NOT YET ACCEPTED.)`);
+    await refresh();
+  });
+
+  $("bAccept").onclick = () => busy($("bAccept"), async () => {
+    await send("Tola", "accepted the rules of engagement", await S.clients.tola.accept({ id: S.id }));
+    await refresh();
+  });
+
+  $("bRevoke").onclick = () => busy($("bRevoke"), async () => {
+    await send("Acme", "🛑 revoked authorization (emergency stop)", await S.clients.acme.revoke({ id: S.id }));
+    await refresh();
+  });
+
+  $("bReport").onclick = () => busy($("bReport"), async () => {
+    const h = await sha256($("report").value);
+    $("hashOut").textContent = "sha256: " + hex(h);
+    await send("Tola", "submitted report fingerprint", await S.clients.tola.submit_report({ id: S.id, report_hash: h }));
+    log(`Report is in. Acme can approve now, or after ${REVIEW_SECS}s of silence anyone can release the pay.`);
+    await refresh();
+  });
+
+  $("bApprove").onclick = () => busy($("bApprove"), async () => {
+    await send("Acme", "approved the report, payment released to Tola", await S.clients.acme.approve({ id: S.id }));
+    await refresh();
+  });
+
+  $("bClaim").onclick = () => busy($("bClaim"), async () => {
+    await send("SOC", "released payment after the review period", await S.clients.soc.claim({ id: S.id }));
+    await refresh();
+  });
+
+  $("bCheck").onclick = () => busy($("bCheck"), async () => {
+    const target = $("target").value.trim();
+    const tag = (await S.clients.soc.check({ id: S.id, tester: S.keys.tola.publicKey(), target })).result.tag;
+    const [cls, big, why] = VERDICT[tag] ?? ["bad", tag, ""];
+    $("vOut").className = `verdict ${cls}`;
+    $("vOut").innerHTML = `<b>${esc(big)}</b><span>${esc(target)}: ${esc(why)}</span>`;
+    log(`<b>SOC</b> checked ${esc(target)} → ${esc(tag)} <span class="t">(read-only, no fee)</span>`);
+    render();
+  });
+
+  // ---------- standalone verifier ----------
+  let readClient;
+  async function reader() {
+    readClient ??= await contract.Client.from({ contractId: CONTRACT_ID, networkPassphrase: PASS, rpcUrl: RPC_URL });
+    return readClient;
+  }
+  function details(id, e) {
+    return `<dl>
+      <dt>Engagement</dt><dd>#${esc(id)} · ${esc(e.status.tag)}</dd>
+      <dt>Client</dt><dd class="mono"><a href="${EXPLORER}/account/${esc(e.client)}" target="_blank" rel="noopener">${esc(e.client)}</a></dd>
+      <dt>Scope</dt><dd>${e.scope.map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</dd>
+      <dt>Window</dt><dd>${esc(when(e.starts_at))} → ${esc(when(e.ends_at))}</dd>
+      <dt>Accepted</dt><dd>${esc(when(e.accepted_at))}</dd>
+      <dt>Revoked</dt><dd>${esc(when(e.revoked_at))}</dd>
+      <dt>Terms hash</dt><dd class="mono">${esc(hex(e.terms_hash))}</dd>
+      <dt>Report hash</dt><dd class="mono">${esc(hex(e.report_hash))}</dd>
+      <dt>Payment</dt><dd>${esc(xlm(e.payment))}</dd></dl>`;
+  }
+  $("vf").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const tester = $("vTester").value.trim(), target = $("vTarget").value.trim(), idRaw = $("vId").value.trim();
+    const out = $("vResult");
+    out.className = "verdict"; out.innerHTML = "<span>Reading from Stellar…</span>";
+    $("vGo").disabled = true;
+    try {
+      const c = await reader();
+      let id = idRaw === "" ? null : BigInt(idRaw), tag;
+      if (id === null) {
+        const { result } = await c.find({ tester, target });
+        if (result === undefined || result === null) {
+          out.className = "verdict bad";
+          out.innerHTML = `<b>🔴 NO ACTIVE AUTHORIZATION</b><span>Nothing currently authorizes this tester on ${esc(target)}.</span>`;
+          return;
+        }
+        id = result; tag = "Authorized";
+      } else {
+        tag = (await c.check({ id, tester, target })).result.tag;
+      }
+      const [cls, big, why] = VERDICT[tag] ?? ["bad", tag, ""];
+      out.className = `verdict ${cls}`;
+      out.innerHTML = `<b>${esc(big)}</b><span>${esc(why)}</span>` + (tag === "NotFound" ? "" : details(id, (await c.get({ id })).result));
+    } catch (e) {
+      out.className = "verdict bad"; out.innerHTML = `<b>Error</b><span>${esc(errMsg(e))}</span>`;
+    } finally { $("vGo").disabled = false; }
+  });
+
+  const p = new URLSearchParams(location.search);
+  if (p.get("tester")) $("vTester").value = p.get("tester");
+  if (p.get("target")) $("vTarget").value = p.get("target");
+  render();
+</script>
+</body>
+</html>

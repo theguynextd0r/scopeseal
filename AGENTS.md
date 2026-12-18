@@ -2,6 +2,8 @@
 
 Short guide for AI agents and judges running this repo.
 
+Live website and demo: https://theguynextd0r.github.io/scopeseal/
+
 ## One command demo (Node 18+ only)
 
 ```bash
@@ -19,7 +21,7 @@ npm install && npm run demo
 |---|---|---|
 | `cargo test` | Rust stable | 9 contract unit tests |
 | `npm run check -- <tester> <target> [id]` | Node | CLI authorization check. Exit 0 = authorized, 2 = not, 1 = error |
-| `npm run web` | Node | Web checker at http://localhost:5173 |
+| `npm run web` | Node | Website (landing page, live demo, verifier) at http://localhost:5173 |
 | `./scripts/deploy.sh` | Rust, `wasm32v1-none`, Stellar CLI | Builds and deploys a new contract to testnet and rewrites `contract-id.txt` |
 
 ## Env vars (all optional)
@@ -32,7 +34,7 @@ npm install && npm run demo
 - `contracts/scopeseal/src/test.rs`: unit tests
 - `scripts/demo.mjs`: end-to-end testnet demo using `@stellar/stellar-sdk` `contract.Client`
 - `scripts/check.mjs`: CLI checker
-- `web/index.html`: web checker (loads the SDK from jsDelivr)
+- `docs/index.html`: website with live demo and verifier (loads the SDK from jsDelivr); served by GitHub Pages
 
 ## Gotchas
 

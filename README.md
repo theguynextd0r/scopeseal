@@ -1,6 +1,22 @@
-# ScopeSeal
+<p align="center">
+  <img src="docs/logo.png" width="120" alt="ScopeSeal logo">
+</p>
 
-**Tamper-proof permission-to-test records for penetration tests, with the tester's payment held in escrow, on Stellar.**
+<h1 align="center">ScopeSeal</h1>
+
+<p align="center">
+  <b>Tamper-proof permission-to-test records for penetration tests, with the tester's payment held in escrow, on Stellar.</b>
+</p>
+
+<p align="center">
+  <a href="https://theguynextd0r.github.io/scopeseal/"><b>🌐 Website &amp; live demo</b></a> ·
+  <a href="#how-to-run">How to run</a> ·
+  <a href="https://stellar.expert/explorer/testnet/contract/CBFYQ2Q7AHU4RGZREE5DMG3T424DE2AIUC3DYMJMIFRJKWFQ5KMBUBNO">Contract on Stellar Expert</a>
+</p>
+
+<p align="center">
+  <img src="docs/social-preview.png" width="720" alt="ScopeSeal: verify in seconds, emergency stop, escrowed pay">
+</p>
 
 Built for *Stellar Hacks: Full Orbit* (December 2026). All code in this repo was written during the hackathon, starting 18 Dec 2026.
 
@@ -19,7 +35,7 @@ ScopeSeal puts the authorization itself on Stellar as a Soroban smart contract r
 
 1. **The client creates an engagement.** It names the tester's address, the **exact targets** in scope, the **testing window**, and the **SHA-256 of the full signed rules-of-engagement document**. The tester's payment is locked in escrow in the same transaction.
 2. **The tester accepts the terms** with their own signature. Both parties have now signed on-chain.
-3. **Anyone can verify, instantly:** *"May tester G… test `203.0.113.10` right now?"* The answer is `Authorized`, `OutOfScope`, `Revoked`, `Expired`, `NotStarted` and so on. You can check from the web checker, the CLI (`npm run check`, which returns exit codes for scripts and SOAR playbooks) or another contract.
+3. **Anyone can verify, instantly:** *"May tester G… test `203.0.113.10` right now?"* The answer is `Authorized`, `OutOfScope`, `Revoked`, `Expired`, `NotStarted` and so on. You can check from the website, the CLI (`npm run check`, which returns exit codes for scripts and SOAR playbooks) or another contract.
 4. **Emergency stop.** The client can `revoke` at any moment, and every check after that says `Revoked`, with a timestamp.
 5. **Report and payment.** The tester submits the **report's SHA-256**; the report itself stays private. The client approves and the escrow pays the tester. If the client goes silent, payment releases automatically after the review period. If the tester never reports, the client can reclaim the escrow after the window ends.
 
@@ -37,7 +53,7 @@ ScopeSeal puts the authorization itself on Stellar as a Soroban smart contract r
 | Contract ID | `CBFYQ2Q7AHU4RGZREE5DMG3T424DE2AIUC3DYMJMIFRJKWFQ5KMBUBNO` ([Stellar Expert](https://stellar.expert/explorer/testnet/contract/CBFYQ2Q7AHU4RGZREE5DMG3T424DE2AIUC3DYMJMIFRJKWFQ5KMBUBNO)) |
 | Example demo run | Every transaction from a full run, with Stellar Expert links: [demo-output.txt](demo-output.txt) |
 
-The contract ID is also in [`contract-id.txt`](contract-id.txt), which the demo, CLI and web checker read automatically.
+The contract ID is also in [`contract-id.txt`](contract-id.txt), which the demo and CLI read automatically.
 
 ## How to run
 
@@ -61,10 +77,19 @@ It then acts out two engagements with real testnet transactions, 9 in total:
 
 Every transaction prints a Stellar Expert link. The full run takes about 1–2 minutes.
 
-### Check an authorization
+### Website and live demo
+
+**https://theguynextd0r.github.io/scopeseal/** hosts the full website. Its **live demo** lets you play the client, tester and SOC analyst yourself. Every button sends a real transaction to the contract on Stellar testnet, and no wallet is needed (the page creates free test accounts). It also has a **verifier** for any tester and target. The site is a single static page in [`docs/`](docs/), served by GitHub Pages.
+
+To run it locally:
 
 ```bash
-npm run web                                   # web checker at http://localhost:5173
+npm run web            # http://localhost:5173
+```
+
+### Check an authorization from the command line
+
+```bash
 npm run check -- <tester-address> <target>    # CLI: exit 0 = authorized, 2 = not
 npm run check -- <tester-address> <target> <engagement-id>
 ```
@@ -98,7 +123,7 @@ All are optional; see [`.env.example`](.env.example). There are **no secrets**. 
 | `CONTRACT_ID` | value in `contract-id.txt` |
 | `RPC_URL` | `https://soroban-testnet.stellar.org` |
 | `FRIENDBOT_URL` | `https://friendbot.stellar.org` |
-| `PORT` | `5173` (web checker) |
+| `PORT` | `5173` (local website) |
 
 ## Contract API
 
@@ -139,14 +164,14 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the tests, buil
 **Real and working on testnet**
 - The Soroban contract, including escrow, every state change, and the verdict logic.
 - The end-to-end demo with real testnet transactions.
-- The web checker and CLI checker, which read live testnet data.
+- The website: its live demo sends real testnet transactions, and its verifier and the CLI checker read live testnet data.
 
 **Limits and not built yet**
 - **Targets match exactly.** `app.acme.test` doesn't match `www.app.acme.test`, and `203.0.113.10` doesn't match a CIDR range like `203.0.113.0/24`. Wildcard and CIDR matching are next.
 - **It proves what was signed, not who signed it in real life.** ScopeSeal shows that a given Stellar address authorized a scope. Linking that address to a real company (domain verification, or a SEP-1 `stellar.toml` on the client's domain) is on the roadmap.
 - **There's no dispute process.** If the client thinks a report is poor, there's no arbitration yet; the review period simply ends and the tester is paid.
 - **The demo uses native testnet XLM** so judges need no trustlines or faucets. The contract accepts any SEP-41 token (USDC, EURC and so on), but a stablecoin engagement hasn't been run on testnet yet.
-- **Creating engagements has no web form yet.** The web page only checks. Creating, accepting and reporting happen through the demo script or the Stellar CLI. Wallet-connected forms are next.
+- **The website demo uses throwaway test accounts** created in your browser instead of a real wallet. Connecting real wallets (Varial/Freighter, passkeys) is next.
 - **The contract is not audited**, so don't use it with real money.
 - **This is not legal advice.** ScopeSeal records and proves authorization. Whether that satisfies the law where you work is for your lawyers.
 
@@ -164,8 +189,8 @@ contracts/scopeseal/   Soroban contract (Rust) and tests
 scripts/demo.mjs       one-command end-to-end testnet demo
 scripts/check.mjs      CLI authorization check (exit codes for automation)
 scripts/deploy.sh      build and deploy to testnet
-scripts/serve.mjs      tiny static server for the web checker
-web/index.html         web authorization checker
+scripts/serve.mjs      tiny static server for the website
+docs/                  website (GitHub Pages): landing page, live demo, verifier
 .devcontainer/         GitHub Codespaces setup
 AGENTS.md              short run guide for AI agents and judges
 ```

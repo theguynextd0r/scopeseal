@@ -6,11 +6,11 @@ import { join, extname, normalize } from "node:path";
 
 const PORT = Number(process.env.PORT || 5173);
 const ROOT = new URL("..", import.meta.url).pathname;
-const TYPES = { ".html": "text/html; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".png": "image/png" };
 
 createServer(async (req, res) => {
   const path = new URL(req.url, "http://x").pathname;
-  const file = path === "/contract-id.txt" ? "contract-id.txt" : join("web", normalize(path === "/" ? "index.html" : path));
+  const file = path === "/contract-id.txt" ? "contract-id.txt" : join("docs", normalize(path === "/" ? "index.html" : path));
   if (file.includes("..")) return res.writeHead(400).end();
   try {
     const body = await readFile(join(ROOT, file));
