@@ -1,0 +1,20 @@
+{
+  "name": "scopeseal",
+  "version": "0.1.0",
+  "description": "On-chain permission-to-test records and escrow for penetration tests, on Stellar",
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "check": "node scripts/check.mjs",
+    "web": "node scripts/serve.mjs",
+    "test": "cargo test"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}

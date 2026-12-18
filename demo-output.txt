@@ -1,0 +1,53 @@
+
+> scopeseal@0.1.0 demo
+> node scripts/demo.mjs
+
+
+ScopeSeal demo on Stellar testnet
+Contract: https://stellar.expert/explorer/testnet/contract/CBFYQ2Q7AHU4RGZREE5DMG3T424DE2AIUC3DYMJMIFRJKWFQ5KMBUBNO
+
+1. Creating and funding 3 testnet accounts (Friendbot)…
+  Acme (client)  GDHREWY3MOD2XN6QLZYMBVSWPD4PJWAZ5S33OU5VH2A4DL4FGH3OVDUI
+  Tola (tester)  GBUJ2URE4F5HAXVFHPOHWORILQWJL347XHKWJHAJLCXR3K7OCQDF6SN3
+  SOC  (analyst) GBQLRT3KOTUYDKJ3KSN663JPFD3CZJCFOZD7AN6U3WF7XS3NWPH2KAKF
+
+2. Engagement A: Acme signs permission-to-test and locks 100 XLM
+  ✓ Acme  create + lock payment              https://stellar.expert/explorer/testnet/tx/0e8a02f76713b04a1363f74a0441d76ce2e682d3d9cea01d18146895890db97e
+    engagement id: 2, terms hash: 5236a874e9a6e387…
+  🔴 SOC   check app.acme.test    → NotAccepted
+
+3. Tola accepts the rules of engagement
+  ✓ Tola  accept                             https://stellar.expert/explorer/testnet/tx/bfa8b475bc1e8d7da2017fab4ad0a7f14d093be54e8e50674dac1c9bcb4b6fb9
+
+4. Suspicious traffic! The SOC checks if it's authorized
+  🟢 SOC   check app.acme.test    → Authorized
+  🟢 SOC   check 203.0.113.10     → Authorized
+  🔴 SOC   check mail.acme.test   → OutOfScope
+    lookup by tester + target → engagement 2
+
+5. Tola submits the report hash; Acme approves; payment released
+  ✓ Tola  submit_report (sha256)             https://stellar.expert/explorer/testnet/tx/229775aa8c48dc74a3526328a86018aaa831827a2297a8c3950e57a655e7f716
+  🔴 SOC   check app.acme.test    → Completed
+  ✓ Acme  approve → pay Tola                 https://stellar.expert/explorer/testnet/tx/41c2564fb6494de6dd51087e5b20b58138a4bc5c1f57685226efb7104b324eda
+
+6. Engagement B: emergency stop
+  ✓ Acme  create + lock payment              https://stellar.expert/explorer/testnet/tx/096bec74d42769c26a24e9e1c94a14782e23058cc7b0b4f384fdf33aa0d20416
+  ✓ Tola  accept                             https://stellar.expert/explorer/testnet/tx/bc2f8a8891d18f9237145ed5e72cdddbecb8222af8af3ca2d3c519d003ac31a1
+  🟢 SOC   check app.acme.test    → Authorized
+  ✓ Acme  revoke (emergency stop)            https://stellar.expert/explorer/testnet/tx/d3ad3d5a37d00548d04b6b05d151a0faf9f747d8cc0063e5290dc63a05a609e6
+  🛑 SOC   check app.acme.test    → Revoked
+
+7. Tola reports work done before the stop. Acme goes silent…
+  ✓ Tola  submit_report (sha256)             https://stellar.expert/explorer/testnet/tx/e474fdcfd578226615a2947bbcd6db1bb975a26dd6f9cbbf4befeaf871a0488d
+    review period still open, waiting… (1)
+    review period still open, waiting… (2)
+    review period still open, waiting… (3)
+    review period still open, waiting… (4)
+  ✓ SOC   claim → auto-pay after review      https://stellar.expert/explorer/testnet/tx/188d8fa7e1c320e0acf973520f586966b84b13a25a3d016858d99d3302d505f9
+
+8. Final on-chain state
+  engagement 2: Paid   engagement 3: Paid
+
+✅ Demo complete: 9 testnet transactions.
+   Look up engagement 2 in the web checker: npm run web
+
